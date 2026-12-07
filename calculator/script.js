@@ -1,79 +1,69 @@
 const display = document.querySelector("#display");
-const previousOperation = document.querySelector("#previous-operation");
 
-let current = "0";
-let previous = null;
-let operator = null;
-let shouldResetDisplay = false;
+let firstNumber = "";
+let selectedOperator = "";
+let waitingForSecondNumber = false;
 
-function render() {
-    display.textContent = current.replace(".", ",");
-    previousOperation.textContent = previous !== null && operator ? `${previous.replace(".", ",")} ${operator}` : "";
+function show(value) {
+    display.textContent = value.replace(".", ",");
 }
 
-function addNumber(value) {
-    if (shouldResetDisplay || current === "0" || current === "Chyba") {
-        current = value;
-        shouldResetDisplay = false;
-    } else if (current.length < 16) {
-        current += value;
+function addNumber(number) {
+    if (waitingForSecondNumber || display.textContent === "Chyba") {
+        show(number);
+        waitingForSecondNumber = false;
+    } else if (display.textContent === "0") {
+        show(number);
+    } else if (display.textContent.length < 16) {
+        show(display.textContent.replace(",", ".") + number);
     }
-    render();
 }
 
 function addDecimal() {
-    if (shouldResetDisplay || current === "Chyba") {
-        current = "0.";
-        shouldResetDisplay = false;
-    } else if (!current.includes(".")) {
-        current += ".";
+    if (waitingForSecondNumber || display.textContent === "Chyba") {
+        show("0.");
+        waitingForSecondNumber = false;
+    } else if (!display.textContent.includes(",")) {
+        show(display.textContent.replace(",", ".") + ".");
     }
-    render();
 }
 
-function calculate(a, b, operation) {
-    if (operation === "+") return a + b;
-    if (operation === "−") return a - b;
-    if (operation === "×") return a * b;
-    if (operation === "÷") return b === 0 ? null : a / b;
-    if (operation === "%") return a % b;
-    return b;
+function chooseOperator(operator) {
+    firstNumber = display.textContent.replace(",", ".");
+    selectedOperator = operator;
+    waitingForSecondNumber = true;
 }
 
-function chooseOperator(value) {
-    if (current === "Chyba") return;
-    if (previous !== null && operator && !shouldResetDisplay) {
-        equals();
-    }
-    previous = current;
-    operator = value;
-    shouldResetDisplay = true;
-    render();
-}
+function calculate() {
+    if (!selectedOperator || waitingForSecondNumber) return;
 
-function equals() {
-    if (previous === null || !operator) return;
-    const result = calculate(Number(previous), Number(current), operator);
-    previousOperation.textContent = `${previous.replace(".", ",")} ${operator} ${current.replace(".", ",")} =`;
-    current = result === null || !Number.isFinite(result) ? "Chyba" : String(Number(result.toFixed(10)));
-    previous = null;
-    operator = null;
-    shouldResetDisplay = true;
-    display.textContent = current.replace(".", ",");
+    const secondNumber = Number(display.textContent.replace(",", "."));
+    const first = Number(firstNumber);
+    let result;
+
+    if (selectedOperator === "+") result = first + secondNumber;
+    if (selectedOperator === "−") result = first - secondNumber;
+    if (selectedOperator === "×") result = first * secondNumber;
+    if (selectedOperator === "÷") result = secondNumber === 0 ? null : first / secondNumber;
+    if (selectedOperator === "%") result = first % secondNumber;
+
+    show(result === null || !Number.isFinite(result) ? "Chyba" : String(Number(result.toFixed(10))));
+    firstNumber = "";
+    selectedOperator = "";
+    waitingForSecondNumber = true;
 }
 
 function clear() {
-    current = "0";
-    previous = null;
-    operator = null;
-    shouldResetDisplay = false;
-    render();
+    firstNumber = "";
+    selectedOperator = "";
+    waitingForSecondNumber = false;
+    show("0");
 }
 
 function backspace() {
-    if (shouldResetDisplay || current === "Chyba") return clear();
-    current = current.length > 1 ? current.slice(0, -1) : "0";
-    render();
+    if (waitingForSecondNumber || display.textContent === "Chyba") return clear();
+    const value = display.textContent.slice(0, -1);
+    show(value || "0");
 }
 
 document.querySelectorAll("button").forEach((button) => {
@@ -81,9 +71,9 @@ document.querySelectorAll("button").forEach((button) => {
         const { value, action } = button.dataset;
         if (action === "clear") return clear();
         if (action === "backspace") return backspace();
-        if (action === "equals") return equals();
+        if (action === "equals") return calculate();
         if (value === ".") return addDecimal();
-        if (/[0-9]/.test(value)) return addNumber(value);
+        if (/^[0-9]$/.test(value)) return addNumber(value);
         chooseOperator(value);
     });
 });
@@ -93,9 +83,7 @@ document.addEventListener("keydown", (event) => {
     else if (event.key === "." || event.key === ",") addDecimal();
     else if (["+", "-", "*", "/", "%"].includes(event.key)) {
         chooseOperator({ "-": "−", "*": "×", "/": "÷" }[event.key] || event.key);
-    } else if (event.key === "Enter" || event.key === "=") equals();
+    } else if (event.key === "Enter" || event.key === "=") calculate();
     else if (event.key === "Escape") clear();
     else if (event.key === "Backspace") backspace();
 });
-
-render();
