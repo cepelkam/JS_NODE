@@ -1,92 +1,99 @@
 const display = document.querySelector("#display");
 
-let firstNumber = "";
-let selectedOperator = "";
-let waitingForSecondNumber = false;
+let current = "0";
+let expression = [];
+let waitingForNumber = false;
 
 function show(value) {
-    display.textContent = value.replace(".", ",");
+    current = String(value);
+    display.textContent = current.replace(".", ",");
 }
 
 function addNumber(number) {
-    if (waitingForSecondNumber || display.textContent === "Chyba") {
+    if (waitingForNumber || current === "Chyba") {
         show(number);
-        waitingForSecondNumber = false;
-    } else if (display.textContent === "0") {
+        waitingForNumber = false;
+    } else if (current === "0") {
         show(number);
-    } else if (display.textContent.length < 16) {
-        show(display.textContent.replace(",", ".") + number);
+    } else if (current.length < 16) {
+        show(current + number);
     }
 }
 
 function addDecimal() {
-    if (waitingForSecondNumber || display.textContent === "Chyba") {
+    if (waitingForNumber || current === "Chyba") {
         show("0.");
-        waitingForSecondNumber = false;
-    } else if (!display.textContent.includes(",")) {
-        show(display.textContent.replace(",", ".") + ".");
+        waitingForNumber = false;
+    } else if (!current.includes(".")) {
+        show(`${current}.`);
     }
 }
 
 function chooseOperator(operator) {
-    firstNumber = display.textContent.replace(",", ".");
-    selectedOperator = operator;
-    waitingForSecondNumber = true;
+    if (current === "Chyba") return;
+    if (expression.length === 0) expression.push(Number(current));
+    else if (!waitingForNumber) expression.push(Number(current));
+
+    if (typeof expression[expression.length - 1] === "string") expression[expression.length - 1] = operator;
+    else expression.push(operator);
+    waitingForNumber = true;
+}
+
+function calculateExpression(parts) {
+    const values = [...parts];
+    for (let i = 0; i < values.length; i += 1) {
+        if (values[i] === "×" || values[i] === "÷") {
+            const left = Number(values[i - 1]);
+            const right = Number(values[i + 1]);
+            const result = values[i] === "×" ? left * right : right === 0 ? null : left / right;
+            if (result === null) return null;
+            values.splice(i - 1, 3, result);
+            i -= 2;
+        }
+    }
+    let result = Number(values[0]);
+    for (let i = 1; i < values.length; i += 2) {
+        const number = Number(values[i + 1]);
+        if (values[i] === "+") result += number;
+        if (values[i] === "−") result -= number;
+    }
+    return result;
+}
+
+function calculate() {
+    if (expression.length === 0 || waitingForNumber) return;
+    const result = calculateExpression([...expression, Number(current)]);
+    show(result === null || !Number.isFinite(result) ? "Chyba" : String(Number(result.toFixed(10))));
+    expression = [];
+    waitingForNumber = true;
 }
 
 function unaryAction(action) {
-    const number = Number(display.textContent.replace(",", "."));
+    const number = Number(current);
     let result;
-
     if (action === "reciprocal") result = number === 0 ? null : 1 / number;
     if (action === "square") result = number ** 2;
     if (action === "sqrt") result = number < 0 ? null : Math.sqrt(number);
     if (action === "percent") result = number / 100;
-
     show(result === null || !Number.isFinite(result) ? "Chyba" : String(Number(result.toFixed(10))));
-}
-
-function calculate() {
-    if (!selectedOperator || waitingForSecondNumber) return;
-
-    const secondNumber = Number(display.textContent.replace(",", "."));
-    const first = Number(firstNumber);
-    let result;
-
-    if (selectedOperator === "+") result = first + secondNumber;
-    if (selectedOperator === "−") result = first - secondNumber;
-    if (selectedOperator === "×") result = first * secondNumber;
-    if (selectedOperator === "÷") result = secondNumber === 0 ? null : first / secondNumber;
-    if (selectedOperator === "%") result = first % secondNumber;
-
-    show(result === null || !Number.isFinite(result) ? "Chyba" : String(Number(result.toFixed(10))));
-    firstNumber = "";
-    selectedOperator = "";
-    waitingForSecondNumber = true;
+    waitingForNumber = false;
 }
 
 function clear() {
-    firstNumber = "";
-    selectedOperator = "";
-    waitingForSecondNumber = false;
+    current = "0";
+    expression = [];
+    waitingForNumber = false;
     show("0");
 }
 
-function clearEntry() {
-    show("0");
-    waitingForSecondNumber = false;
-}
-
+function clearEntry() { show("0"); waitingForNumber = false; }
 function toggleSign() {
-    if (display.textContent === "0" || display.textContent === "Chyba") return;
-    const value = display.textContent.replace(",", ".");
-    show(value.startsWith("-") ? value.slice(1) : `-${value}`);
+    if (current === "0" || current === "Chyba") return;
+    show(current.startsWith("-") ? current.slice(1) : `-${current}`);
 }
-
 function backspace() {
-    if (waitingForSecondNumber || display.textContent === "Chyba") return clear();
-    const value = display.textContent.slice(0, -1);
-    show(value || "0");
+    if (waitingForNumber || current === "Chyba") return clear();
+    show(current.length > 1 ? current.slice(0, -1) : "0");
 }
 
 document.querySelectorAll("button").forEach((button) => {
@@ -107,20 +114,18 @@ document.querySelectorAll("button").forEach((button) => {
 document.addEventListener("keydown", (event) => {
     if (/^[0-9]$/.test(event.key)) addNumber(event.key);
     else if (event.key === "." || event.key === ",") addDecimal();
-    else if (["+", "-", "*", "/", "%"].includes(event.key)) {
-        chooseOperator({ "-": "−", "*": "×", "/": "÷" }[event.key] || event.key);
-    } else if (event.key === "Enter" || event.key === "=") calculate();
+    else if (["+", "-", "*", "/"].includes(event.key)) chooseOperator({ "-": "−", "*": "×", "/": "÷" }[event.key] || event.key);
+    else if (event.key === "Enter" || event.key === "=") calculate();
     else if (event.key === "Escape") clear();
     else if (event.key === "Backspace") backspace();
 });
 
 const themeButtons = document.querySelectorAll(".theme-button");
-
 function setTheme(theme) {
     document.body.dataset.theme = theme;
     localStorage.setItem("calculator-theme", theme);
     themeButtons.forEach((button) => button.classList.toggle("active", button.dataset.theme === theme));
 }
-
 themeButtons.forEach((button) => button.addEventListener("click", () => setTheme(button.dataset.theme)));
 setTheme(localStorage.getItem("calculator-theme") || "light");
+show("0");
