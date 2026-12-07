@@ -34,6 +34,18 @@ function chooseOperator(operator) {
     waitingForSecondNumber = true;
 }
 
+function unaryAction(action) {
+    const number = Number(display.textContent.replace(",", "."));
+    let result;
+
+    if (action === "reciprocal") result = number === 0 ? null : 1 / number;
+    if (action === "square") result = number ** 2;
+    if (action === "sqrt") result = number < 0 ? null : Math.sqrt(number);
+    if (action === "percent") result = number / 100;
+
+    show(result === null || !Number.isFinite(result) ? "Chyba" : String(Number(result.toFixed(10))));
+}
+
 function calculate() {
     if (!selectedOperator || waitingForSecondNumber) return;
 
@@ -60,6 +72,11 @@ function clear() {
     show("0");
 }
 
+function clearEntry() {
+    show("0");
+    waitingForSecondNumber = false;
+}
+
 function backspace() {
     if (waitingForSecondNumber || display.textContent === "Chyba") return clear();
     const value = display.textContent.slice(0, -1);
@@ -70,8 +87,10 @@ document.querySelectorAll("button").forEach((button) => {
     button.addEventListener("click", () => {
         const { value, action } = button.dataset;
         if (action === "clear") return clear();
+        if (action === "clear-entry") return clearEntry();
         if (action === "backspace") return backspace();
         if (action === "equals") return calculate();
+        if (["percent", "reciprocal", "square", "sqrt"].includes(action)) return unaryAction(action);
         if (value === ".") return addDecimal();
         if (/^[0-9]$/.test(value)) return addNumber(value);
         chooseOperator(value);
@@ -87,3 +106,14 @@ document.addEventListener("keydown", (event) => {
     else if (event.key === "Escape") clear();
     else if (event.key === "Backspace") backspace();
 });
+
+const themeButtons = document.querySelectorAll(".theme-button");
+
+function setTheme(theme) {
+    document.body.dataset.theme = theme;
+    localStorage.setItem("calculator-theme", theme);
+    themeButtons.forEach((button) => button.classList.toggle("active", button.dataset.theme === theme));
+}
+
+themeButtons.forEach((button) => button.addEventListener("click", () => setTheme(button.dataset.theme)));
+setTheme(localStorage.getItem("calculator-theme") || "light");
