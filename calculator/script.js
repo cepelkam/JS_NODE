@@ -40,22 +40,17 @@ function chooseOperator(operator) {
 }
 
 function calculateExpression(parts) {
-    const values = [...parts];
-    for (let i = 0; i < values.length; i += 1) {
-        if (values[i] === "×" || values[i] === "÷") {
-            const left = Number(values[i - 1]);
-            const right = Number(values[i + 1]);
-            const result = values[i] === "×" ? left * right : right === 0 ? null : left / right;
-            if (result === null) return null;
-            values.splice(i - 1, 3, result);
-            i -= 2;
+    let result = Number(parts[0]);
+    for (let i = 1; i < parts.length; i += 2) {
+        const operator = parts[i];
+        const number = Number(parts[i + 1]);
+        if (operator === "+") result += number;
+        if (operator === "−") result -= number;
+        if (operator === "×") result *= number;
+        if (operator === "÷") {
+            if (number === 0) return null;
+            result /= number;
         }
-    }
-    let result = Number(values[0]);
-    for (let i = 1; i < values.length; i += 2) {
-        const number = Number(values[i + 1]);
-        if (values[i] === "+") result += number;
-        if (values[i] === "−") result -= number;
     }
     return result;
 }
