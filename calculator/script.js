@@ -31,8 +31,18 @@ function addDecimal() {
 
 function chooseOperator(operator) {
     if (current === "Chyba") return;
-    if (expression.length === 0) expression.push(Number(current));
-    else if (!waitingForNumber) expression.push(Number(current));
+
+    if (expression.length > 0 && !waitingForNumber) {
+        const partialResult = calculateExpression([...expression, Number(current)]);
+        if (partialResult === null || !Number.isFinite(partialResult)) {
+            show("Chyba");
+            return;
+        }
+        show(String(Number(partialResult.toFixed(10))));
+        expression = [partialResult];
+    } else if (expression.length === 0) {
+        expression.push(Number(current));
+    }
 
     if (typeof expression[expression.length - 1] === "string") expression[expression.length - 1] = operator;
     else expression.push(operator);
