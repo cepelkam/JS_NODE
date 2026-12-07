@@ -103,6 +103,7 @@ function backspace() {
 
 document.querySelectorAll("button").forEach((button) => {
     button.addEventListener("click", () => {
+        if (button.dataset.game || button.classList.contains("theme-button") || button.closest("#number-game")) return;
         const { value, action } = button.dataset;
         if (action === "clear") return clear();
         if (action === "clear-entry") return clearEntry();
@@ -134,3 +135,71 @@ function setTheme(theme) {
 themeButtons.forEach((button) => button.addEventListener("click", () => setTheme(button.dataset.theme)));
 setTheme(localStorage.getItem("calculator-theme") || "light");
 show("0");
+
+const gameToggle = document.querySelector("#game-toggle");
+const gamePanel = document.querySelector("#number-game");
+const calculator = document.querySelector("#calculator");
+const gameExit = document.querySelector("#game-exit");
+const gameQuestion = document.querySelector("#game-question");
+const gameAnswer = document.querySelector("#game-answer");
+const gameForm = document.querySelector("#game-form");
+const gameScore = document.querySelector("#game-score");
+const gameStreak = document.querySelector("#game-streak");
+const gameLevel = document.querySelector("#game-level");
+const gameMessage = document.querySelector("#game-message");
+let gameResult = 0;
+let score = 0;
+let streak = 0;
+
+function newChallenge() {
+    const first = Math.floor(Math.random() * 20) + 1;
+    const second = Math.floor(Math.random() * 20) + 1;
+    const operations = ["+", "−", "×"];
+    const operation = operations[Math.floor(Math.random() * operations.length)];
+    gameResult = operation === "+" ? first + second : operation === "−" ? first - second : first * second;
+    gameQuestion.textContent = `${first} ${operation} ${second} = ?`;
+    gameAnswer.value = "";
+    gameAnswer.focus();
+}
+
+gameToggle.addEventListener("click", () => {
+    const isHidden = gamePanel.hidden;
+    gamePanel.hidden = !isHidden;
+    calculator.classList.toggle("game-mode", isHidden);
+    gameToggle.textContent = isHidden ? "🎮 Zavřít hru" : "🎮 Hra s čísly";
+    if (isHidden) {
+        score = 0;
+        streak = 0;
+        gameScore.textContent = "0 bodů";
+        gameStreak.textContent = "0";
+        gameLevel.textContent = "1";
+        newChallenge();
+    }
+});
+
+gameExit.addEventListener("click", () => {
+    gamePanel.hidden = true;
+    calculator.classList.remove("game-mode");
+    gameToggle.textContent = "🎮 Hra s čísly";
+});
+
+gameForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (Number(gameAnswer.value) === gameResult) {
+        score += 1;
+        streak += 1;
+        gameScore.textContent = `${score} ${score === 1 ? "bod" : "bodů"}`;
+        gameStreak.textContent = streak;
+        gameLevel.textContent = Math.floor(score / 5) + 1;
+        gameMessage.textContent = streak > 2 ? "Combo! Jedeš skvěle 🔥" : "Správně! Další příklad →";
+        gameMessage.className = "game-message correct";
+    } else {
+        score = Math.max(0, score - 1);
+        streak = 0;
+        gameScore.textContent = `${score} ${score === 1 ? "bod" : "bodů"}`;
+        gameStreak.textContent = "0";
+        gameMessage.textContent = `Tentokrát ne. Správný výsledek byl ${gameResult}.`;
+        gameMessage.className = "game-message wrong";
+    }
+    setTimeout(newChallenge, 700);
+});

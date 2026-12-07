@@ -7,12 +7,30 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <main class="calculator">
+    <main id="calculator" class="calculator">
         <div class="theme-switcher" aria-label="Výběr motivu">
             <button class="theme-button active" data-theme="light">Světlý</button>
             <button class="theme-button" data-theme="dark">Tmavý</button>
             <button class="theme-button" data-theme="system">Systémový</button>
         </div>
+
+        <button id="game-toggle" class="game-toggle" data-game="toggle">🎮 Hra s čísly</button>
+
+        <section id="number-game" class="number-game" hidden>
+            <div class="game-heading">
+                <span>ČÍSELNÁ ARÉNA</span>
+                <strong id="game-score">0 bodů</strong>
+            </div>
+            <div class="game-stats"><span>Série: <b id="game-streak">0</b></span><span>Level: <b id="game-level">1</b></span></div>
+            <p class="game-round">Vyřeš příklad rychleji než kalkulačka:</p>
+            <div id="game-question" class="game-question">—</div>
+            <form id="game-form">
+                <input id="game-answer" type="number" placeholder="Výsledek" autocomplete="off" required>
+                <button class="equals" type="submit">Odpovědět</button>
+            </form>
+            <p id="game-message" class="game-message">Připraven?</p>
+            <button id="game-exit" class="game-exit" data-game="exit">← Zpět na kalkulačku</button>
+        </section>
 
         <h1>Kalkulačka</h1>
 
