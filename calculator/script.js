@@ -146,18 +146,51 @@ const gameForm = document.querySelector("#game-form");
 const gameScore = document.querySelector("#game-score");
 const gameStreak = document.querySelector("#game-streak");
 const gameLevel = document.querySelector("#game-level");
+const gameDifficulty = document.querySelector("#game-difficulty");
 const gameMessage = document.querySelector("#game-message");
 let gameResult = 0;
 let score = 0;
 let streak = 0;
 
 function newChallenge() {
-    const first = Math.floor(Math.random() * 20) + 1;
-    const second = Math.floor(Math.random() * 20) + 1;
-    const operations = ["+", "−", "×"];
-    const operation = operations[Math.floor(Math.random() * operations.length)];
-    gameResult = operation === "+" ? first + second : operation === "−" ? first - second : first * second;
-    gameQuestion.textContent = `${first} ${operation} ${second} = ?`;
+    const difficulty = gameDifficulty.value;
+    const randomNumber = (max, min = 1) => Math.floor(Math.random() * (max - min + 1)) + min;
+
+    if (difficulty === "extreme") {
+        const type = randomNumber(3);
+        if (type === 1) {
+            const number = randomNumber(12, 2);
+            gameResult = number ** 2;
+            gameQuestion.textContent = `${number}² = ?`;
+        } else if (type === 2) {
+            const divisor = randomNumber(9, 2);
+            const quotient = randomNumber(12, 2);
+            gameResult = quotient;
+            gameQuestion.textContent = `${divisor * quotient} ÷ ${divisor} = ?`;
+        } else {
+            const numeratorA = randomNumber(8, 1);
+            const denominatorA = randomNumber(9, 2);
+            const numeratorB = randomNumber(8, 1);
+            const denominatorB = randomNumber(9, 2);
+            gameResult = numeratorA / denominatorA + numeratorB / denominatorB;
+            gameQuestion.textContent = `${numeratorA}/${denominatorA} + ${numeratorB}/${denominatorB} = ?`;
+        }
+    } else {
+        const max = difficulty === "easy" ? 20 : difficulty === "medium" ? 40 : 100;
+        const first = randomNumber(max);
+        const second = randomNumber(max);
+        const operations = difficulty === "easy" ? ["+", "−"] : ["+", "−", "×", "÷"];
+        const operation = operations[randomNumber(operations.length) - 1];
+        if (operation === "÷") {
+            const divisor = randomNumber(Math.min(12, max), 2);
+            const quotient = randomNumber(Math.min(12, max), 2);
+            gameResult = quotient;
+            gameQuestion.textContent = `${divisor * quotient} ÷ ${divisor} = ?`;
+        } else {
+            gameResult = operation === "+" ? first + second : operation === "−" ? first - second : first * second;
+            gameQuestion.textContent = `${first} ${operation} ${second} = ?`;
+        }
+    }
     gameAnswer.value = "";
     gameAnswer.focus();
 }
@@ -185,7 +218,7 @@ gameExit.addEventListener("click", () => {
 
 gameForm.addEventListener("submit", (event) => {
     event.preventDefault();
-    if (Number(gameAnswer.value) === gameResult) {
+    if (Math.abs(Number(gameAnswer.value) - gameResult) < 0.01) {
         score += 1;
         streak += 1;
         gameScore.textContent = `${score} ${score === 1 ? "bod" : "bodů"}`;
@@ -202,4 +235,15 @@ gameForm.addEventListener("submit", (event) => {
         gameMessage.className = "game-message wrong";
     }
     setTimeout(newChallenge, 700);
+});
+
+gameDifficulty.addEventListener("change", () => {
+    score = 0;
+    streak = 0;
+    gameScore.textContent = "0 bodů";
+    gameStreak.textContent = "0";
+    gameLevel.textContent = "1";
+    gameMessage.textContent = "Nová obtížnost, nový start!";
+    gameMessage.className = "game-message";
+    newChallenge();
 });
