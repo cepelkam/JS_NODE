@@ -77,6 +77,12 @@ function clearEntry() {
     waitingForSecondNumber = false;
 }
 
+function toggleSign() {
+    if (display.textContent === "0" || display.textContent === "Chyba") return;
+    const value = display.textContent.replace(",", ".");
+    show(value.startsWith("-") ? value.slice(1) : `-${value}`);
+}
+
 function backspace() {
     if (waitingForSecondNumber || display.textContent === "Chyba") return clear();
     const value = display.textContent.slice(0, -1);
@@ -88,6 +94,7 @@ document.querySelectorAll("button").forEach((button) => {
         const { value, action } = button.dataset;
         if (action === "clear") return clear();
         if (action === "clear-entry") return clearEntry();
+        if (action === "toggle-sign") return toggleSign();
         if (action === "backspace") return backspace();
         if (action === "equals") return calculate();
         if (["percent", "reciprocal", "square", "sqrt"].includes(action)) return unaryAction(action);
